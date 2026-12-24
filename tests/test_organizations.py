@@ -74,6 +74,17 @@ class AccessTests(Fixtures, TestCase):
         self.assertTrue(access.can_manage(site_admin, self.family))
         self.assertFalse(access.can_use_app(site_admin, self.family, BUZZINGA))  # not a member
 
+    def test_members_of(self):
+        self.assertEqual(set(access.members_of(self.family)), {self.ben, self.both})
+        Membership.objects.filter(user=self.ben).update(left_at=timezone.now())
+        self.assertEqual(set(access.members_of(self.family)), {self.both})
+        self.assertEqual(list(access.members_of(None)), [])
+
+    def test_enabled_apps(self):
+        self.assertEqual(access.enabled_apps(self.noxt), {KICKER, BUZZINGA})
+        self.assertEqual(access.enabled_apps(self.family), {BUZZINGA})
+        self.assertEqual(access.enabled_apps(None), set())
+
     def test_apps(self):
         self.assertTrue(access.can_use_app(self.both, self.noxt, KICKER))
         self.assertFalse(access.can_use_app(self.both, self.family, KICKER))  # not switched on
@@ -107,6 +118,10 @@ class CurrentOrgTests(Fixtures, TestCase):
     def test_switcher_only_with_several(self):
         self.assertEqual(org_context(self.request(self.both))["my_orgs"], [self.noxt, self.family])
         self.assertEqual(org_context(self.request(self.ben))["my_orgs"], [])
+
+    def test_apps_of_current_org(self):
+        self.assertEqual(org_context(self.request(self.ben))["org_apps"], {BUZZINGA})
+        self.assertEqual(org_context(self.request(self.loner))["org_apps"], set())
 
 
 class SwitchViewTests(Fixtures, TestCase):

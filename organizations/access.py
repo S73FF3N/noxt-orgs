@@ -4,6 +4,8 @@ The site admin is the superuser: they manage every organisation, but only use th
 organisations they are a member of.
 """
 
+from django.contrib.auth import get_user_model
+
 from .models import Membership, Organization, OrgApp
 
 
@@ -17,6 +19,21 @@ def organizations_of(user):
         return Organization.objects.none()
     return (Organization.objects.filter(memberships__in=_member_filter(user))
             .order_by("memberships__joined_at", "name"))
+
+
+def members_of(org):
+    """Users who currently belong to ``org`` (none for ``None``)."""
+    if org is None:
+        return get_user_model().objects.none()
+    return get_user_model().objects.filter(pk__in=Membership.objects.current().filter(organization=org)
+                                           .values("user"))
+
+
+def enabled_apps(org):
+    """Keys of the apps switched on for ``org``."""
+    if org is None or not org.active:
+        return set()
+    return set(OrgApp.objects.filter(organization=org, enabled=True).values_list("app", flat=True))
 
 
 def membership(user, org):
