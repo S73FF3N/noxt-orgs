@@ -1,0 +1,16 @@
+{% comment %}Organisation switcher for a navbar; shows only for people in more than one organisation.{% endcomment %}
+{% if my_orgs %}
+<li class="nav-item">
+    <form method="post" action="{% url 'organizations:switch' %}" class="m-0 d-flex align-items-center">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label for="org-switcher" class="visually-hidden">Organisation</label>
+        <select id="org-switcher" name="organization" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for org in my_orgs %}
+                <option value="{{ org.slug }}"{% if org == current_org %} selected{% endif %}>{{ org.name }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-outline-light btn-sm ms-1">Wechseln</button></noscript>
+    </form>
+</li>
+{% endif %}
