@@ -84,3 +84,57 @@ class OrgApp(models.Model):
 
     def __str__(self):
         return f"{self.get_app_display()} für {self.organization}"
+
+
+class Competition(models.Model):
+    """A competition of an organisation in one app (e.g. a quiz round, a table football league).
+
+    Only its participants (a subset of the organisation's members) take part; it has its own
+    rankings and seasons. Ratings, XP and badges belong to the organisation, not the competition.
+    """
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="competitions",
+                                     verbose_name="Organisation")
+    app = models.CharField("App", max_length=20, choices=APP_CHOICES)
+    name = models.CharField("Name", max_length=80)
+    description = models.CharField("Beschreibung", max_length=200, blank=True)
+    archived = models.BooleanField("Archiviert", default=False,
+                                   help_text="Archivierte Wettbewerbe bleiben lesbar, nehmen aber keine Ergebnisse mehr an.")
+    created_at = models.DateTimeField("Angelegt", auto_now_add=True)
+    members = models.ManyToManyField(settings.AUTH_USER_MODEL, through="CompetitionMember",
+                                     through_fields=("competition", "user"), related_name="competitions")
+
+    class Meta:
+        ordering = ["organization__name", "app", "archived", "name"]
+        constraints = [models.UniqueConstraint(fields=["organization", "app", "name"],
+                                               name="organizations_competition_name")]
+        verbose_name = "Wettbewerb"
+        verbose_name_plural = "Wettbewerbe"
+
+    def __str__(self):
+        return self.name
+
+
+class CompetitionMemberQuerySet(models.QuerySet):
+    def current(self):
+        return self.filter(left_at__isnull=True)
+
+
+class CompetitionMember(models.Model):
+    competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="memberships",
+                                    verbose_name="Wettbewerb")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="competition_memberships",
+                             verbose_name="Benutzer")
+    joined_at = models.DateTimeField("Dabei seit", default=timezone.now)
+    left_at = models.DateTimeField("Ausgeschieden", null=True, blank=True)
+
+    objects = CompetitionMemberQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["competition", "user__username"]
+        constraints = [models.UniqueConstraint(fields=["competition", "user"], name="organizations_one_entry")]
+        verbose_name = "Teilnahme"
+        verbose_name_plural = "Teilnahmen"
+
+    def __str__(self):
+        return f"{self.user} in {self.competition}"

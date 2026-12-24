@@ -5,7 +5,7 @@ Org admins get their own pages in a later phase; here they would see every organ
 
 from django.contrib import admin
 
-from .models import Membership, Organization, OrgApp
+from .models import Competition, CompetitionMember, Membership, Organization, OrgApp
 
 
 class SiteAdminOnly:
@@ -60,3 +60,18 @@ class MembershipAdmin(SiteAdminOnly, admin.ModelAdmin):
     search_fields = ["user__username", "user__first_name", "user__last_name", "user__email"]
     autocomplete_fields = ["user"]
     list_select_related = ["user", "organization"]
+
+
+class CompetitionMemberInline(SiteAdminOnly, admin.TabularInline):
+    model = CompetitionMember
+    extra = 1
+    autocomplete_fields = ["user"]
+    fields = ["user", "joined_at", "left_at"]
+
+
+@admin.register(Competition)
+class CompetitionAdmin(SiteAdminOnly, admin.ModelAdmin):
+    list_display = ["name", "organization", "app", "archived"]
+    list_filter = ["organization", "app", "archived"]
+    search_fields = ["name"]
+    inlines = [CompetitionMemberInline]

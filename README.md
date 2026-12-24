@@ -9,6 +9,13 @@ Organisationen für die noxt!-Apps (Buzzinga Quizliga, Kickerliga), als Django-A
 
 Plan und Hintergrund: `docs/ORGANISATIONEN_PLAN.md` in buzzinga-website.
 
+## Wettbewerbe
+
+- **Wettbewerb** (`Competition`): gehört zu einer Organisation und einer App, hat Teilnehmer (`CompetitionMember`, eine Teilmenge der Mitglieder), eigene Ranglisten und Saisons. Ratings, XP und Badges gelten in der ganzen Organisation.
+- `organizations.access`: `competitions`, `participants_of`, `is_participant`, `competitions_of`, `can_enter_results`, `set_participants`.
+- `organizations.current.current_competition(request, app)`: der Wettbewerb, den die Person gerade ansieht (Session, sonst der erste, an dem sie teilnimmt). Auswahl mit `{% include "organizations/_competition_switcher.html" %}` (Kontext: `competitions`, `competition`).
+- **Verwaltung** unter `/organisation/verwaltung/` für Admins der Organisation: Wettbewerbe anlegen, bearbeiten, archivieren und ihre Teilnehmer wählen. Apps hängen eigene Links an (z. B. „Saisons verwalten“) mit `organizations.hooks.register_admin_link`. Das Layout kommt aus `organizations/base.html` (Blöcke `title` und `content`); Projekte überschreiben dieses Template.
+
 ## Einbinden
 
 ```

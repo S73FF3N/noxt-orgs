@@ -6,7 +6,7 @@ organisations they are a member of.
 
 from django.contrib.auth import get_user_model
 
-from .models import Membership, Organization, OrgApp
+from .models import Competition, CompetitionMember, Membership, Organization, OrgApp
 
 
 def _member_filter(user):
@@ -62,3 +62,58 @@ def app_enabled(org, app):
 
 def can_use_app(user, org, app):
     return user.is_authenticated and user.is_active and is_member(user, org) and app_enabled(org, app)
+
+
+# ------------------------------------------------------------------------------------ competitions
+def competitions(org, app, include_archived=False):
+    """The organisation's competitions in ``app``."""
+    if org is None:
+        return Competition.objects.none()
+    qs = Competition.objects.filter(organization=org, app=app)
+    return qs if include_archived else qs.filter(archived=False)
+
+
+def participants_of(competition):
+    """Users currently taking part in ``competition`` (and still members of its organisation)."""
+    if competition is None:
+        return get_user_model().objects.none()
+    entries = CompetitionMember.objects.current().filter(competition=competition).values("user")
+    return members_of(competition.organization).filter(pk__in=entries)
+
+
+def is_participant(user, competition):
+    return (competition is not None and user.is_authenticated
+            and participants_of(competition).filter(pk=user.pk).exists())
+
+
+def competitions_of(user, org, app):
+    """Competitions of ``org`` in ``app`` the user takes part in (not archived)."""
+    if not user.is_authenticated:
+        return Competition.objects.none()
+    entries = CompetitionMember.objects.current().filter(user=user).values("competition")
+    return competitions(org, app).filter(pk__in=entries)
+
+
+def can_enter_results(user, competition):
+    """Participants, and the organisation's admins, enter results in a running competition."""
+    if competition is None or competition.archived:
+        return False
+    return is_participant(user, competition) or can_manage(user, competition.organization)
+
+
+def set_participants(competition, users):
+    """Make exactly ``users`` the participants: new ones join, missing ones leave (history stays)."""
+    from django.utils import timezone
+
+    wanted = {u.pk for u in users}
+    now = timezone.now()
+    for entry in CompetitionMember.objects.filter(competition=competition):
+        if entry.user_id in wanted and entry.left_at is not None:
+            entry.left_at = None
+            entry.joined_at = now
+            entry.save(update_fields=["left_at", "joined_at"])
+        elif entry.user_id not in wanted and entry.left_at is None:
+            entry.left_at = now
+            entry.save(update_fields=["left_at"])
+        wanted.discard(entry.user_id)
+    CompetitionMember.objects.bulk_create([CompetitionMember(competition=competition, user_id=uid) for uid in wanted])
