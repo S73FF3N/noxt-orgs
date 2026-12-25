@@ -1,0 +1,30 @@
+{% extends "organizations/base.html" %}
+{% block title %}{{ competition.name }} leiten{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 800px;">
+  <p><a href="{% url 'organizations:home' %}">← Wettbewerbe</a></p>
+  <h1 class="h3">{{ competition.name }}</h1>
+  {% for label, url in links %}<a class="btn btn-sm btn-outline-secondary me-2 mb-3" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% if requests %}
+  <h2 class="h5">Anfragen</h2>
+  <table class="table table-sm align-middle">
+    {% for r in requests %}
+    <tr><td>{{ r.user.get_full_name|default:r.user.username }}</td><td><small class="text-muted">{{ r.created_at|date:"d.m.Y" }}</small></td>
+      <td class="text-end"><form method="post" action="{% url 'organizations:decide-request' r.pk %}" class="d-inline">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button name="action" value="approve" class="btn btn-sm btn-primary">Annehmen</button>
+        <button name="action" value="decline" class="btn btn-sm btn-outline-secondary">Ablehnen</button></form></td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <h2 class="h5">Teilnehmer</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.participants.errors }}
+    <div class="row mb-3">
+      {% for box in form.participants %}<div class="col-6 col-md-4"><label class="form-check-label">{{ box.tag }} {{ box.choice_label }}</label></div>{% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary">Speichern</button>
+  </form>
+</div>
+{% endblock %}

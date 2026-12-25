@@ -31,3 +31,8 @@ TIME_ZONE = "Europe/Berlin"
 from organizations.conf import configure  # noqa: E402
 
 configure(globals())
+
+import tempfile  # noqa: E402
+
+MEDIA_ROOT = tempfile.mkdtemp(prefix="noxt-orgs-tests-")
+MEDIA_URL = "/media/"

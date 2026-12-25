@@ -20,10 +20,11 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import CompetitionMember, Invitation, Membership
+from .models import CompetitionMember, Invitation, InviteLink, Membership
 
 VALID_DAYS = 7
 SESSION_KEY = "organization_invitation"
+LINK_SESSION_KEY = "organization_invite_link"
 
 
 class InvitationError(Exception):
@@ -122,34 +123,53 @@ def remember(request, token):
 
 def forget(request):
     request.session.pop(SESSION_KEY, None)
+    request.session.pop(LINK_SESSION_KEY, None)
 
 
 def pending(request):
-    """The open invitation the person opened in this session, or ``None``. Projects use it to open
-    their sign-up for invited people only."""
+    """The open invitation or share link the person opened in this session, or ``None``. Projects
+    use it to open their sign-up for invited people only."""
     invitation = find(request.session.get(SESSION_KEY))
-    return invitation if invitation is not None and invitation.is_open else None
+    if invitation is not None and invitation.is_open:
+        return invitation
+    link_ = find_link(request.session.get(LINK_SESSION_KEY))
+    return link_ if link_ is not None and link_.is_open else None
 
 
 # ------------------------------------------------------------------------------------ accepting
-@transaction.atomic
-def accept(invitation, user):
-    """``user`` joins the organisation (again) and the invitation's competitions."""
-    invitation = Invitation.objects.select_for_update().get(pk=invitation.pk)
-    if not invitation.is_open:
-        raise InvitationError(f"Diese Einladung ist {invitation.status_label}.")
-    org = invitation.organization
+def join(org, user, competitions=()):
+    """``user`` becomes a member of ``org`` (again) and a participant of ``competitions``.
+    Returns True if they were not a member before."""
     membership, created = Membership.objects.get_or_create(user=user, organization=org)
+    new = created
     if not created and membership.left_at is not None:
         membership.left_at = None
         membership.joined_at = timezone.now()
         membership.save(update_fields=["left_at", "joined_at"])
-    for competition in invitation.competitions.filter(organization=org):
+        new = True
+    for competition in competitions:
+        if competition.organization_id != org.pk:
+            continue
         entry, created = CompetitionMember.objects.get_or_create(competition=competition, user=user)
         if not created and entry.left_at is not None:
             entry.left_at = None
             entry.joined_at = timezone.now()
             entry.save(update_fields=["left_at", "joined_at"])
+    return new
+
+
+@transaction.atomic
+def accept(invitation, user):
+    """``user`` joins the organisation (again) and the invitation's competitions."""
+    from .audit import log, name
+
+    invitation = Invitation.objects.select_for_update().get(pk=invitation.pk)
+    if not invitation.is_open:
+        raise InvitationError(f"Diese Einladung ist {invitation.status_label}.")
+    org = invitation.organization
+    join(org, user, invitation.competitions.all())
+    membership = Membership.objects.get(user=user, organization=org)
+    log(org, user, "invitation.accepted", f"{name(user)} hat die Einladung an {invitation.email} angenommen")
     invitation.accepted_by = user
     invitation.accepted_at = timezone.now()
     invitation.save(update_fields=["accepted_by", "accepted_at"])
@@ -169,3 +189,50 @@ def remove_member(org, user, by):
     membership.left_at = timezone.now()
     membership.save(update_fields=["left_at"])
     return membership
+
+
+# ------------------------------------------------------------------------------------ share links
+LINK_DAYS = 14
+
+
+def create_link(org, created_by, days=LINK_DAYS, max_uses=None, competitions=()):
+    link_ = InviteLink.objects.create(organization=org, token=secrets.token_urlsafe(24), created_by=created_by,
+                                      expires_at=timezone.now() + datetime.timedelta(days=days),
+                                      max_uses=max_uses or None)
+    link_.competitions.set([c for c in competitions if c.organization_id == org.pk])
+    return link_
+
+
+def find_link(token):
+    if not token:
+        return None
+    return InviteLink.objects.select_related("organization").filter(token=token).first()
+
+
+def share_url(request, link_):
+    return request.build_absolute_uri(reverse("organizations:join-link", args=[link_.token]))
+
+
+def revoke_link(link_):
+    if link_.revoked_at is None:
+        link_.revoked_at = timezone.now()
+        link_.save(update_fields=["revoked_at"])
+
+
+def remember_link(request, token):
+    request.session[LINK_SESSION_KEY] = token
+
+
+@transaction.atomic
+def join_with_link(link_, user):
+    """``user`` joins through a share link; only new members count towards its limit."""
+    from .audit import log, name
+
+    link_ = InviteLink.objects.select_for_update().get(pk=link_.pk)
+    if not link_.is_open:
+        raise InvitationError(f"Dieser Link ist {link_.status_label}.")
+    if join(link_.organization, user, link_.competitions.all()):
+        link_.uses += 1
+        link_.save(update_fields=["uses"])
+        log(link_.organization, user, "link.joined", f"{name(user)} ist über den Einladungslink beigetreten")
+    return link_

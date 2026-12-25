@@ -1,0 +1,22 @@
+{% extends "organizations/base.html" %}
+{% block title %}{{ org.name }} beitreten{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 640px;">
+  <h1 class="h3">„{{ org.name }}“ beitreten</h1>
+  {% if link.is_open %}
+    {% if competitions %}<p>Du nimmst dann teil an: {% for c in competitions %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% if user.is_authenticated %}
+      {% if member %}<p>Du bist schon Mitglied{% if competitions %}; mit „Beitreten“ kommen die Wettbewerbe dazu{% endif %}.</p>{% endif %}
+      <form method="post">{% csrf_token %}<button type="submit" class="btn btn-primary">Beitreten als {{ user.get_full_name|default:user.username }}</button></form>
+    {% else %}
+      <p>Melde dich an, um beizutreten. Noch kein Konto? Dann lege eines an; danach kommst du hierher zurück.</p>
+      <div class="d-flex gap-2">
+        {% if login_url %}<a class="btn btn-primary" href="{{ login_url }}">Anmelden</a>{% endif %}
+        {% if signup_url %}<a class="btn btn-outline-light" href="{{ signup_url }}">Konto anlegen</a>{% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p>Dieser Link ist {{ link.status_label }}. Bitte die Person, die ihn geteilt hat, um einen neuen.</p>
+  {% endif %}
+</div>
+{% endblock %}

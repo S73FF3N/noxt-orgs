@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install "Django>=5.2,<6"
+      - run: pip install "Django>=5.2,<6" "Pillow>=10"
       - run: DJANGO_SETTINGS_MODULE=tests.settings django-admin makemigrations organizations --check --dry-run
         env:
           PYTHONPATH: .

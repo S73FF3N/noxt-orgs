@@ -4,6 +4,24 @@
 <div class="container py-4" style="max-width: 900px;">
   <h1 class="h3 mb-1">{{ org.name }} verwalten</h1>
   <p class="text-muted">Wettbewerbe und ihre Teilnehmer. Ratings, XP und Badges gelten in der ganzen Organisation, Ranglisten und Saisons pro Wettbewerb.</p>
+  <p><a class="btn btn-sm btn-outline-secondary me-2" href="{% url 'organizations:branding' %}">Darstellung</a>
+     <a class="btn btn-sm btn-outline-secondary" href="{% url 'organizations:audit' %}">Protokoll</a></p>
+
+  {% if requests %}
+  <section class="mb-4" id="anfragen">
+    <h2 class="h5">Anfragen</h2>
+    <table class="table table-sm align-middle">
+      {% for r in requests %}
+      <tr><td>{{ r.user.get_full_name|default:r.user.username }} <small class="text-muted">{{ r.user.email }}</small></td>
+        <td>{% if r.competition %}Wettbewerb „{{ r.competition.name }}“{% else %}Beitritt (E-Mail-Domain){% endif %}</td>
+        <td><small class="text-muted">{{ r.created_at|date:"d.m.Y" }}</small></td>
+        <td class="text-end"><form method="post" action="{% url 'organizations:decide-request' r.pk %}" class="d-inline">{% csrf_token %}
+          <button name="action" value="approve" class="btn btn-sm btn-primary">Annehmen</button>
+          <button name="action" value="decline" class="btn btn-sm btn-outline-secondary">Ablehnen</button></form></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  {% endif %}
 
   {% for section in sections %}
   <section class="mb-4" id="app-{{ section.app }}">
@@ -17,9 +35,9 @@
       <tbody>
       {% for row in section.rows %}
         <tr{% if row.competition.archived %} class="text-muted"{% endif %}>
-          <td>{{ row.competition.name }}{% if row.competition.archived %} (archiviert){% endif %}
+          <td>{{ row.competition.name }}{% if row.competition.kind == "tournament" %} <small class="text-muted">(Turnier)</small>{% endif %}{% if row.competition.archived %} (archiviert){% endif %}
             {% if row.competition.description %}<br><small>{{ row.competition.description }}</small>{% endif %}</td>
-          <td>{{ row.participants }}</td>
+          <td>{{ row.participants }} <small class="text-muted">· {{ row.competition.get_join_policy_display }}</small></td>
           <td class="text-end"><a href="{% url 'organizations:competition-edit' row.competition.pk %}">Bearbeiten</a></td>
         </tr>
       {% endfor %}
@@ -81,6 +99,34 @@
       </tbody>
     </table>
     {% endif %}
+
+    <h3 class="h6 mt-3" id="links">Einladungslinks zum Teilen</h3>
+    <p class="text-muted small">Wer einen solchen Link öffnet, kann beitreten, bis er abläuft oder die Höchstzahl erreicht ist. Gut für einen Team-Chat.</p>
+    {% if links %}
+    <table class="table table-sm align-middle">
+      {% for row in links %}
+      <tr><td style="width:55%"><input type="text" class="form-control form-control-sm" value="{{ row.url }}" readonly onclick="this.select()"></td>
+        <td><small>bis {{ row.link.expires_at|date:"d.m.Y" }} · {{ row.link.uses }}/{{ row.link.max_uses|default:"∞" }}</small></td>
+        <td class="text-end"><form method="post" action="{% url 'organizations:link-revoke' row.link.pk %}">{% csrf_token %}
+          <button class="btn btn-link btn-sm text-danger p-0">Widerrufen</button></form></td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <form method="post" action="{% url 'organizations:link-create' %}" class="row g-2 align-items-end">
+      {% csrf_token %}
+      <div class="col-6 col-md-3"><label class="form-label small">{{ link_form.days.label }}</label>{{ link_form.days }}</div>
+      <div class="col-6 col-md-3"><label class="form-label small">{{ link_form.max_uses.label }}</label>{{ link_form.max_uses }}</div>
+      <div class="col-12 col-md-4 small">{% for box in link_form.competitions %}<div><label>{{ box.tag }} {{ box.choice_label }}</label></div>{% endfor %}</div>
+      <div class="col-12 col-md-2"><button class="btn btn-sm btn-primary w-100">Link anlegen</button></div>
+    </form>
   </section>
+
+  {% if audit %}
+  <section class="mb-4">
+    <h2 class="h5">Zuletzt</h2>
+    <ul class="list-unstyled small">{% for e in audit %}<li><span class="text-muted">{{ e.created_at|date:"d.m. H:i" }}</span> {{ e.text }}</li>{% endfor %}</ul>
+    <a href="{% url 'organizations:audit' %}" class="small">Ganzes Protokoll</a>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}
