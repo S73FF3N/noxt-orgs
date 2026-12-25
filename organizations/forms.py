@@ -52,3 +52,44 @@ class CompetitionForm(forms.ModelForm):
         competition.save()
         set_participants(competition, self.cleaned_data["participants"])
         return competition
+
+
+class InviteForm(forms.Form):
+    """E-mail addresses (one or more) and the competitions the invited people join."""
+
+    MAX = 20
+
+    emails = forms.CharField(label="E-Mail-Adressen", widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+                             help_text="Eine oder mehrere, getrennt durch Zeilenumbruch, Komma oder Leerzeichen.")
+    competitions = forms.ModelMultipleChoiceField(queryset=Competition.objects.none(), required=False,
+                                                  widget=forms.CheckboxSelectMultiple, label="Wettbewerbe")
+
+    def __init__(self, *args, org, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.org = org
+        apps = dict(APP_CHOICES)
+        field = self.fields["competitions"]
+        field.queryset = Competition.objects.filter(organization=org, archived=False).order_by("app", "name")
+        field.label_from_instance = lambda c: f"{c.name} ({apps.get(c.app, c.app)})"
+
+    def clean_emails(self):
+        import re
+
+        from django.core.validators import validate_email
+
+        found = []
+        for part in re.split(r"[\s,;]+", self.cleaned_data["emails"]):
+            part = part.strip().lower()
+            if not part:
+                continue
+            try:
+                validate_email(part)
+            except forms.ValidationError:
+                raise forms.ValidationError(f"„{part}“ ist keine gültige E-Mail-Adresse.")
+            if part not in found:
+                found.append(part)
+        if not found:
+            raise forms.ValidationError("Bitte mindestens eine Adresse angeben.")
+        if len(found) > self.MAX:
+            raise forms.ValidationError(f"Höchstens {self.MAX} Adressen auf einmal.")
+        return found

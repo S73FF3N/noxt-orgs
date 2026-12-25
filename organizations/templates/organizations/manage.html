@@ -34,10 +34,53 @@
   <p>Für diese Organisation ist keine App freigeschaltet.</p>
   {% endfor %}
 
-  <section class="mb-4">
-    <h2 class="h5">Mitglieder ({{ members|length }})</h2>
-    <p>{% for user in members %}{{ user.get_full_name|default:user.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-    <p class="text-muted small">Mitglieder aufnehmen und einladen kommt in Phase 4; bis dahin der Seiten-Admin.</p>
+  <section class="mb-4" id="mitglieder">
+    <div class="d-flex align-items-center justify-content-between">
+      <h2 class="h5 mb-2">Mitglieder ({{ memberships|length }})</h2>
+      <a class="btn btn-sm btn-primary" href="{% url 'organizations:invite' %}">Einladen</a>
+    </div>
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Name</th><th>Rolle</th><th>Dabei seit</th><th></th></tr></thead>
+      <tbody>
+      {% for m in memberships %}
+        <tr>
+          <td>{{ m.user.get_full_name|default:m.user.username }} <small class="text-muted">{{ m.user.username }}</small></td>
+          <td>{{ m.get_role_display }}</td>
+          <td>{{ m.joined_at|date:"d.m.Y" }}</td>
+          <td class="text-end">
+            {% if not m.is_admin and m.user != request.user %}
+            <form method="post" action="{% url 'organizations:member-remove' m.user.pk %}" class="d-inline"
+                  onsubmit="return confirm('{{ m.user.get_full_name|default:m.user.username|escapejs }} aus {{ org.name|escapejs }} entfernen? Bisherige Ergebnisse bleiben erhalten.')">
+              {% csrf_token %}<button type="submit" class="btn btn-link btn-sm text-danger p-0">Entfernen</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="text-muted small">Admins der Organisation ernennt und entfernt der Seiten-Admin.</p>
+
+    {% if invitations %}
+    <h3 class="h6 mt-3">Offene Einladungen</h3>
+    <table class="table table-sm align-middle">
+      <thead><tr><th>E-Mail</th><th>Status</th><th>Gültig bis</th><th></th></tr></thead>
+      <tbody>
+      {% for i in invitations %}
+        <tr>
+          <td>{{ i.email }}</td><td>{{ i.status_label }}</td><td>{{ i.expires_at|date:"d.m.Y H:i" }}</td>
+          <td class="text-end">
+            <form method="post" action="{% url 'organizations:invitation-action' i.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" name="action" value="renew" class="btn btn-link btn-sm p-0 me-2">Neuer Link</button>
+              <button type="submit" name="action" value="revoke" class="btn btn-link btn-sm text-danger p-0">Widerrufen</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

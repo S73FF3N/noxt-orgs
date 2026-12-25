@@ -1,0 +1,26 @@
+{% extends "organizations/base.html" %}
+{% block title %}Einladen{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 700px;">
+  <p><a href="{% url 'organizations:manage' %}">← {{ org.name }} verwalten</a></p>
+  <h1 class="h3">In „{{ org.name }}“ einladen</h1>
+  <p class="text-muted">Jede Adresse bekommt einen persönlichen Link (7 Tage gültig). Wer schon ein Konto hat, meldet sich an und nimmt an; alle anderen legen über den Link ein Konto an.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.emails.id_for_label }}">{{ form.emails.label }}</label>
+      {{ form.emails }}
+      <div class="form-text">{{ form.emails.help_text }}</div>
+      {{ form.emails.errors }}
+    </div>
+    {% if form.competitions.field.queryset %}
+    <fieldset class="mb-3">
+      <legend class="h6">Gleich teilnehmen an</legend>
+      {% for box in form.competitions %}<div><label class="form-check-label">{{ box.tag }} {{ box.choice_label }}</label></div>{% endfor %}
+    </fieldset>
+    {% endif %}
+    <button type="submit" class="btn btn-primary">Einladen</button>
+  </form>
+</div>
+{% endblock %}

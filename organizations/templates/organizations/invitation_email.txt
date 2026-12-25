@@ -1,0 +1,10 @@
+Hallo,
+
+{% if inviter %}{{ inviter.get_full_name|default:inviter.username }} lädt dich{% else %}du wirst{% endif %} in die Organisation „{{ org.name }}“ auf {{ site }} {% if inviter %}ein{% else %}eingeladen{% endif %}.{% if competitions %}
+Du nimmst dann teil an: {% for c in competitions %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+
+Einladung annehmen:
+{{ link }}
+
+{% if has_account %}Melde dich mit deinem Konto an und nimm die Einladung an.{% else %}Über den Link legst du ein Konto an (oder meldest dich mit Google an) und nimmst die Einladung danach an.{% endif %}
+Der Link ist {{ days }} Tage gültig und funktioniert nur einmal.
