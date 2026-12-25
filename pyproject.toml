@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "noxt-orgs"
-version = "0.5.0"
+version = "0.6.0"
 description = "Organisationen für die noxt!-Apps (Kickerliga, Buzzinga): Mitglieder, Rollen, App-Freischaltung"
 requires-python = ">=3.10"
 dependencies = ["Django>=5.2,<6", "Pillow>=10"]
@@ -13,4 +13,4 @@ dependencies = ["Django>=5.2,<6", "Pillow>=10"]
 include = ["organizations*"]
 
 [tool.setuptools.package-data]
-organizations = ["templates/organizations/*.html", "templates/organizations/*.txt"]
+organizations = ["templates/organizations/*.html", "templates/organizations/*.txt", "static/organizations/*"]

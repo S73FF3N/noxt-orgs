@@ -5,6 +5,7 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "django.contrib.staticfiles",
     "organizations",
 ]
 MIDDLEWARE = [
@@ -36,3 +37,4 @@ import tempfile  # noqa: E402
 
 MEDIA_ROOT = tempfile.mkdtemp(prefix="noxt-orgs-tests-")
 MEDIA_URL = "/media/"
+STATIC_URL = "/static/"
