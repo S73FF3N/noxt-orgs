@@ -22,19 +22,21 @@ class Organization(models.Model):
     DOMAIN_OFF, DOMAIN_REQUEST, DOMAIN_AUTO = "off", "request", "auto"
     DOMAIN_CHOICES = [(DOMAIN_OFF, "Aus"), (DOMAIN_REQUEST, "Beitrittsanfrage an die Admins"),
                       (DOMAIN_AUTO, "Sofort Mitglied")]
+    # db_default: older data migrations (in the apps) create rows without these columns
     join_domains = models.CharField(
-        "E-Mail-Domains", max_length=200, blank=True,
+        "E-Mail-Domains", max_length=200, blank=True, db_default="",
         help_text="Z. B. „noxt.de“; mehrere durch Komma getrennt. Zählt nur für bestätigte Adressen "
                   "(z. B. die Google-Anmeldung).")
-    domain_join = models.CharField("Beitritt per Domain", max_length=10, choices=DOMAIN_CHOICES, default=DOMAIN_OFF)
+    domain_join = models.CharField("Beitritt per Domain", max_length=10, choices=DOMAIN_CHOICES, default=DOMAIN_OFF,
+                                   db_default=DOMAIN_OFF)
 
     # Branding (organisation admins)
-    short_name = models.CharField("Kurzname", max_length=12, blank=True,
+    short_name = models.CharField("Kurzname", max_length=12, blank=True, db_default="",
                                   help_text="Für kleine Flächen, z. B. den Aufdruck auf dem Standard-Shirt.")
-    logo = models.ImageField("Logo", upload_to="organizations/", blank=True)
-    primary_color = models.CharField("Hauptfarbe", max_length=7, blank=True, validators=[hex_colour],
+    logo = models.ImageField("Logo", upload_to="organizations/", blank=True, db_default="")
+    primary_color = models.CharField("Hauptfarbe", max_length=7, blank=True, validators=[hex_colour], db_default="",
                                      help_text="Auch die Farbe des Standard-Shirts der Avatare.")
-    accent_color = models.CharField("Akzentfarbe", max_length=7, blank=True, validators=[hex_colour])
+    accent_color = models.CharField("Akzentfarbe", max_length=7, blank=True, validators=[hex_colour], db_default="")
 
     class Meta:
         ordering = ["name"]
@@ -126,10 +128,11 @@ class Competition(models.Model):
     JOIN_ADMIN, JOIN_REQUEST, JOIN_OPEN = "admin", "request", "open"
     JOIN_CHOICES = [(JOIN_ADMIN, "Nur durch die Leitung"), (JOIN_REQUEST, "Auf Anfrage"),
                     (JOIN_OPEN, "Offen für alle Mitglieder")]
-    join_policy = models.CharField("Teilnahme", max_length=10, choices=JOIN_CHOICES, default=JOIN_ADMIN)
+    join_policy = models.CharField("Teilnahme", max_length=10, choices=JOIN_CHOICES, default=JOIN_ADMIN,
+                                   db_default=JOIN_ADMIN)
     LEAGUE, TOURNAMENT = "league", "tournament"
     KIND_CHOICES = [(LEAGUE, "Liga mit Saisons"), (TOURNAMENT, "Turnier")]
-    kind = models.CharField("Art", max_length=12, choices=KIND_CHOICES, default=LEAGUE,
+    kind = models.CharField("Art", max_length=12, choices=KIND_CHOICES, default=LEAGUE, db_default=LEAGUE,
                             help_text="Turniere gibt es nur in der Kickerliga.")
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, through="CompetitionMember",
                                      through_fields=("competition", "user"), related_name="competitions")
@@ -159,7 +162,8 @@ class CompetitionMember(models.Model):
     left_at = models.DateTimeField("Ausgeschieden", null=True, blank=True)
     PARTICIPANT, LEAD = "participant", "lead"
     ROLE_CHOICES = [(PARTICIPANT, "Teilnehmer"), (LEAD, "Wettbewerbsleitung")]
-    role = models.CharField("Rolle", max_length=12, choices=ROLE_CHOICES, default=PARTICIPANT)
+    role = models.CharField("Rolle", max_length=12, choices=ROLE_CHOICES, default=PARTICIPANT,
+                            db_default=PARTICIPANT)
 
     objects = CompetitionMemberQuerySet.as_manager()
 
