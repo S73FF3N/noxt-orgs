@@ -1,0 +1,12 @@
+{% comment %}Competition picker for an app's pages. Context: competitions, competition (the current one).{% endcomment %}
+{% if competitions|length > 1 %}
+<form method="post" action="{% url 'organizations:switch-competition' %}" class="org-competition-switcher">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <label for="competition-switcher" class="visually-hidden">Wettbewerb</label>
+  <select id="competition-switcher" name="competition" class="form-select form-select-sm" onchange="this.form.submit()">
+    {% for c in competitions %}<option value="{{ c.pk }}"{% if c.pk == competition.pk %} selected{% endif %}>{{ c.name }}{% if c.archived %} (archiviert){% endif %}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit">Wechseln</button></noscript>
+</form>
+{% endif %}

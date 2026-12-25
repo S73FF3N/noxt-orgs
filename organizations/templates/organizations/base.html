@@ -1,0 +1,10 @@
+{% comment %}Layout of the organisation pages. Projects override this template (same path) to use
+their own layout; it only needs a "title" and a "content" block.{% endcomment %}<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Organisation{% endblock %}</title></head>
+<body>
+{% if messages %}<ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+{% block content %}{% endblock %}
+</body>
+</html>
