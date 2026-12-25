@@ -1,0 +1,13 @@
+{% extends "organizations/base.html" %}
+{% block title %}Keine Organisation{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 640px;">
+  <h1 class="h3">Noch keine Organisation</h1>
+  {% if requests %}
+    <p>Deine Beitrittsanfrage{{ requests|length|pluralize:"n" }} liegt bei den Admins:
+      {% for r in requests %}„{{ r.organization.name }}“{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  {% else %}
+    <p>Du gehörst noch zu keiner Organisation. Bitte die Person, die eure Organisation verwaltet, um eine Einladung.</p>
+  {% endif %}
+</div>
+{% endblock %}

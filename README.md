@@ -23,6 +23,16 @@ Plan und Hintergrund: `docs/ORGANISATIONEN_PLAN.md` in buzzinga-website.
 - `organizations.invitations.pending(request)`: die Einladung, die in dieser Session geöffnet wurde. Damit öffnet ein Projekt seine sonst geschlossene Registrierung nur für Eingeladene.
 - Mails gehen über `send_mail` (Absender `DEFAULT_FROM_EMAIL`); `ORGANIZATIONS_SITE_NAME` erscheint im Betreff.
 
+## Ergänzungen (0.5)
+
+- **Einladungslink zum Teilen** (`/organisation/beitreten/<token>/`): mehrfach nutzbar, mit Ablaufdatum und optionaler Höchstzahl, widerrufbar; öffnet wie eine Einladung die Registrierung (`pending`).
+- **Beitritt per E-Mail-Domain:** `join_domains` und `domain_join` (Seiten-Admin, Django-Admin). Bei jeder Anmeldung mit einer *bestätigten* Adresse der Domain (allauth, z. B. Google): sofort Mitglied oder Beitrittsanfrage an die Admins. Wer ausgetreten ist, kommt so nicht zurück.
+- **Teilnahme an Wettbewerben** (`join_policy`): nur durch die Leitung, auf Anfrage oder offen. Mitglieder treten unter `/organisation/` bei, fragen an oder treten aus.
+- **Wettbewerbsleitung** (`CompetitionMember.role`): verwaltet Teilnehmer und Anfragen ihres Wettbewerbs (`/organisation/wettbewerb/<id>/leitung/`) und, in den Apps, dessen Saisons. `joining.can_lead`, `led_competitions`.
+- **Darstellung:** Kurzname, Logo, Haupt- und Akzentfarbe (`/organisation/verwaltung/darstellung/`).
+- **Protokoll** (`AuditEntry`, `organizations.audit.log`): Einladungen, Links, Mitglieder, Wettbewerbe, Anfragen, Rollen (aus dem Django-Admin), Darstellung, und was die Apps eintragen.
+- **Wettbewerbsart** (`kind`): Liga oder Turnier (Turniere nur in der Kickerliga).
+
 ## Einbinden
 
 ```

@@ -1,0 +1,36 @@
+{% extends "organizations/base.html" %}
+{% block title %}{{ org.name }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px;">
+  <h1 class="h3 mb-1">{{ org.name }}</h1>
+  <p class="text-muted">Deine Wettbewerbe. Offenen Wettbewerben trittst du selbst bei, andere auf Anfrage.</p>
+  {% for section in sections %}
+  <section class="mb-4">
+    <h2 class="h5">{{ section.label }}</h2>
+    <table class="table table-sm align-middle">
+      <tbody>
+      {% for row in section.rows %}
+        <tr>
+          <td>{{ row.competition.name }}{% if row.competition.kind == "tournament" %} <small class="text-muted">(Turnier)</small>{% endif %}
+            {% if row.competition.description %}<br><small>{{ row.competition.description }}</small>{% endif %}</td>
+          <td><small class="text-muted">{{ row.participants }} Teilnehmer · {{ row.competition.get_join_policy_display }}</small></td>
+          <td class="text-end">
+            {% if row.leads %}<a href="{% url 'organizations:lead' row.competition.pk %}" class="me-2">Leitung</a>{% endif %}
+            <form method="post" action="{% url 'organizations:competition-membership' row.competition.pk %}" class="d-inline">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+              {% if row.mine %}<button type="submit" name="action" value="leave" class="btn btn-link btn-sm p-0 text-danger">Austreten</button>
+              {% elif row.asked %}<span class="text-muted small">angefragt</span>
+              {% elif row.competition.join_policy == "open" %}<button type="submit" name="action" value="join" class="btn btn-sm btn-primary">Teilnehmen</button>
+              {% elif row.competition.join_policy == "request" %}<button type="submit" name="action" value="join" class="btn btn-sm btn-outline-light">Anfragen</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+      {% empty %}<tr><td class="text-muted">Noch kein Wettbewerb.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

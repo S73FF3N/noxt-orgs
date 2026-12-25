@@ -1,0 +1,16 @@
+{% extends "organizations/base.html" %}
+{% block title %}Protokoll{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px;">
+  <p><a href="{% url 'organizations:manage' %}">← {{ org.name }} verwalten</a></p>
+  <h1 class="h3">Protokoll</h1>
+  <table class="table table-sm">
+    <tbody>
+    {% for e in entries %}
+      <tr><td class="text-nowrap"><small class="text-muted">{{ e.created_at|date:"d.m.Y H:i" }}</small></td><td>{{ e.text }}</td></tr>
+    {% empty %}<tr><td class="text-muted">Noch keine Einträge.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

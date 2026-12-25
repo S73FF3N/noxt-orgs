@@ -8,7 +8,7 @@
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form.visible_fields %}
-      {% if field.name != "participants" %}
+      {% if field.name != "participants" and field.name != "leads" %}
       <div class="mb-3">
         <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
@@ -26,6 +26,16 @@
       {% endfor %}
       </div>
       {{ form.participants.errors }}
+    </fieldset>
+    <fieldset class="mb-3">
+      <legend class="h6">Wettbewerbsleitung</legend>
+      <p class="form-text">{{ form.leads.help_text }}</p>
+      <div class="row">
+      {% for box in form.leads %}
+        <div class="col-6 col-md-4"><label class="form-check-label">{{ box.tag }} {{ box.choice_label }}</label></div>
+      {% endfor %}
+      </div>
+      {{ form.leads.errors }}
     </fieldset>
     <button type="submit" class="btn btn-primary">Speichern</button>
   </form>

@@ -105,13 +105,15 @@ class ManagePageTests(Fixtures, TestCase):
     def test_create_and_edit(self):
         self.client.force_login(self.boss)
         response = self.client.post(reverse("organizations:competition-new"), {
-            "name": "Feierabendliga", "app": KICKER, "description": "", "participants": [self.anna.pk, self.boss.pk]})
+            "name": "Feierabendliga", "app": KICKER, "kind": "league", "join_policy": "admin", "description": "",
+            "participants": [self.anna.pk, self.boss.pk]})
         self.assertRedirects(response, reverse("organizations:manage"))
         competition = Competition.objects.get(name="Feierabendliga")
         self.assertEqual(competition.organization, self.noxt)
         self.assertEqual(set(access.participants_of(competition)), {self.anna, self.boss})
         self.client.post(reverse("organizations:competition-edit", args=[competition.pk]), {
-            "name": "Feierabendliga", "description": "dienstags", "archived": "on", "participants": [self.ben.pk]})
+            "name": "Feierabendliga", "description": "dienstags", "archived": "on", "join_policy": "open",
+            "participants": [self.ben.pk]})
         competition.refresh_from_db()
         self.assertTrue(competition.archived)
         self.assertEqual(competition.app, KICKER)  # cannot change
