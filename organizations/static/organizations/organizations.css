@@ -1,0 +1,27 @@
+/* Neutral layout of the organisation pages (noxt-orgs): dark, the organisation's colour as accent. */
+.org-body { --org-color: #facc15; --org-accent: var(--org-color); background: #18181b; color: #f4f4f5; min-height: 100vh;
+  display: flex; flex-direction: column; }
+.org-body main { flex: 1; }
+.org-header { background: #232327; border-bottom: 3px solid var(--org-color); }
+.org-header-brand { display: inline-flex; align-items: center; gap: .5rem; color: #fff; text-decoration: none;
+  font-weight: 700; font-size: 1.1rem; }
+.org-header-brand img { height: 30px; width: auto; max-width: 100px; object-fit: contain; }
+.org-header-nav .form-select { width: auto; }
+.org-body a:not(.btn):not(.org-header-brand):not(.org-app-card) { color: var(--org-accent); }
+.org-body .btn-primary { background: var(--org-color); border-color: var(--org-color); color: #111; }
+.org-body .btn-primary:hover { filter: brightness(1.1); background: var(--org-color); border-color: var(--org-color); color: #111; }
+.org-body .table { --bs-table-bg: transparent; }
+
+/* App cards (start page) */
+.org-app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+.org-app-card { display: flex; flex-direction: column; gap: .35rem; padding: 1.4rem; border-radius: 1rem;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); color: #f8fafc; text-decoration: none;
+  transition: transform .15s ease, background .15s ease; }
+.org-app-card:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .09); color: #fff; }
+.org-app-card-icon { font-size: 1.8rem; color: var(--org-color); }
+.org-app-card-name { font-size: 1.25rem; font-weight: 700; }
+.org-app-card-text { color: rgba(248, 250, 252, .7); font-size: .9rem; }
+.org-app-card.is-locked { opacity: .65; }
+.org-app-card.is-small { padding: 1rem 1.2rem; }
+.org-app-card.is-small .org-app-card-icon { font-size: 1.3rem; }
+.org-app-card.is-small .org-app-card-name { font-size: 1.05rem; }

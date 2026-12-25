@@ -145,3 +145,24 @@ class HookTests(TestCase):
         register_admin_link("kicker", "Saisons", "organizations:manage")
         register_admin_link("kicker", "Gibt es nicht", "nope:nope")
         self.assertEqual(admin_links("kicker"), [("Saisons", reverse("organizations:manage"))])
+
+
+class LayoutTests(Fixtures, TestCase):
+    """The organisation pages bring their own neutral layout (no app's navigation)."""
+
+    def test_neutral_header(self):
+        self.client.force_login(self.boss)
+        page = self.client.get(reverse("organizations:manage"))
+        self.assertContains(page, 'class="org-header"')
+        self.assertContains(page, "organizations/organizations.css")
+        self.assertContains(page, 'id="nav-manage"')
+        self.assertContains(page, 'href="/"')  # back to the start page
+        self.client.force_login(self.anna)
+        page = self.client.get(reverse("organizations:home"))
+        self.assertContains(page, 'id="nav-competitions"')
+        self.assertNotContains(page, 'id="nav-manage"')
+
+    def test_organisation_colour(self):
+        Organization.objects.filter(pk=self.noxt.pk).update(primary_color="#1d4ed8")
+        self.client.force_login(self.anna)
+        self.assertContains(self.client.get(reverse("organizations:home")), "--org-color: #1d4ed8")
