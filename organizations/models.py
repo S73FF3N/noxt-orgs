@@ -138,3 +138,55 @@ class CompetitionMember(models.Model):
 
     def __str__(self):
         return f"{self.user} in {self.competition}"
+
+
+class Invitation(models.Model):
+    """An organisation admin invites someone by e-mail (an existing account or a new one).
+
+    The link carries a secret token; only its hash is stored. Valid for a few days, used once,
+    revocable. Whoever opens it signs in (or signs up) and accepts it explicitly.
+    """
+
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="invitations",
+                                     verbose_name="Organisation")
+    email = models.EmailField("E-Mail")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    competitions = models.ManyToManyField(Competition, blank=True, related_name="+", verbose_name="Wettbewerbe",
+                                          help_text="Beim Annehmen nimmt die Person an diesen Wettbewerben teil.")
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name="Eingeladen von")
+    created_at = models.DateTimeField("Verschickt", default=timezone.now)
+    expires_at = models.DateTimeField("Gültig bis")
+    accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+", verbose_name="Angenommen von")
+    accepted_at = models.DateTimeField("Angenommen", null=True, blank=True)
+    revoked_at = models.DateTimeField("Widerrufen", null=True, blank=True)
+
+    OPEN, ACCEPTED, REVOKED, EXPIRED = "open", "accepted", "revoked", "expired"
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Einladung"
+        verbose_name_plural = "Einladungen"
+
+    def __str__(self):
+        return f"{self.email} → {self.organization}"
+
+    @property
+    def status(self):
+        if self.accepted_at:
+            return self.ACCEPTED
+        if self.revoked_at:
+            return self.REVOKED
+        if self.expires_at <= timezone.now():
+            return self.EXPIRED
+        return self.OPEN
+
+    @property
+    def is_open(self):
+        return self.status == self.OPEN
+
+    @property
+    def status_label(self):
+        return {self.OPEN: "offen", self.ACCEPTED: "angenommen", self.REVOKED: "widerrufen",
+                self.EXPIRED: "abgelaufen"}[self.status]

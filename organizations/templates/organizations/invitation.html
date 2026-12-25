@@ -1,0 +1,29 @@
+{% extends "organizations/base.html" %}
+{% block title %}Einladung zu {{ org.name }}{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 640px;">
+  <h1 class="h3">Einladung zu „{{ org.name }}“</h1>
+  {% if invitation.is_open %}
+    <p>{% if invitation.invited_by %}{{ invitation.invited_by.get_full_name|default:invitation.invited_by.username }} lädt{% else %}Du wirst{% endif %}
+      {{ invitation.email }} in die Organisation „{{ org.name }}“ {% if invitation.invited_by %}ein{% else %}eingeladen{% endif %}.</p>
+    {% if competitions %}<p>Du nimmst dann teil an: {% for c in competitions %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    {% if user.is_authenticated %}
+      {% if member %}<p>Du bist schon Mitglied; mit „Annehmen“ kommen die Wettbewerbe dazu.</p>{% endif %}
+      {% if other_address %}<p class="text-muted small">Du bist als {{ user.username }} ({{ user.email }}) angemeldet, die Einladung ging an {{ invitation.email }}. Ist das nicht dein Konto, melde dich erst ab.</p>{% endif %}
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" name="action" value="accept" class="btn btn-primary">Annehmen als {{ user.get_full_name|default:user.username }}</button>
+        <button type="submit" name="action" value="decline" class="btn btn-outline-secondary">Ablehnen</button>
+      </form>
+    {% else %}
+      <p>Melde dich an, um die Einladung anzunehmen. Noch kein Konto? Dann lege eines an; danach kommst du hierher zurück.</p>
+      <div class="d-flex gap-2">
+        {% if login_url %}<a class="btn btn-primary" href="{{ login_url }}">Anmelden</a>{% endif %}
+        {% if signup_url %}<a class="btn btn-outline-light" href="{{ signup_url }}">Konto anlegen</a>{% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p>Diese Einladung ist {{ invitation.status_label }}. Bitte die Person, die dich eingeladen hat, um einen neuen Link.</p>
+  {% endif %}
+</div>
+{% endblock %}

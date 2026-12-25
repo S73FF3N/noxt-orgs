@@ -1,0 +1,21 @@
+{% extends "organizations/base.html" %}
+{% block title %}Einladungen verschickt{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 900px;">
+  <p><a href="{% url 'organizations:manage' %}">← {{ org.name }} verwalten</a></p>
+  <h1 class="h3">Einladungen</h1>
+  <p class="text-muted">Die Links stehen nur hier. Kam eine Mail nicht an, gib den Link selbst weiter.</p>
+  <table class="table table-sm align-middle">
+    <thead><tr><th>E-Mail</th><th>Status</th><th>Link</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ row.email }}{% if row.has_account %}<br><small class="text-muted">hat schon ein Konto</small>{% endif %}</td>
+        <td>{% if row.skipped %}{{ row.skipped }}{% elif row.sent %}Mail verschickt{% else %}<strong>Mail nicht verschickt</strong>{% endif %}</td>
+        <td>{% if row.link %}<input type="text" class="form-control form-control-sm" value="{{ row.link }}" readonly onclick="this.select()">{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
